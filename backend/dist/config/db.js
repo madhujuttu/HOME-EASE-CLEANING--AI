@@ -1,7 +1,19 @@
 import mongoose from 'mongoose';
 export let isConnected = false;
 export const connectDB = async () => {
-    const uri = process.env.MONGODB_URI || 'mongodb://localhost:27017/homeeaseguru';
+    const configuredUri = process.env.MONGODB_URI;
+    const uri = configuredUri || 'mongodb://localhost:27017/homeeaseguru';
+    // On serverless environments (like Vercel), skip localhost MongoDB probes so cold starts fall back cleanly to MemoryStore.
+    const isLocalUri = uri.includes('localhost') || uri.includes('127.0.0.1');
+    if (process.env.VERCEL && (!configuredUri || isLocalUri)) {
+        isConnected = false;
+        console.log('[Database] Serverless mode without remote MONGODB_URI: using Enterprise Hybrid Memory Store.');
+        return;
+    }
+    if (mongoose.connection.readyState === 1) {
+        isConnected = true;
+        return;
+    }
     try {
         // Attempt Mongoose connection with timeout
         await mongoose.connect(uri, {

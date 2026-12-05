@@ -8,6 +8,12 @@ export const apiRateLimiter = rateLimit({
   max: 1000, // Limit each IP to 1000 requests per window
   standardHeaders: true,
   legacyHeaders: false,
+  keyGenerator: (req: Request) => {
+    const forwarded = req.headers['x-forwarded-for'];
+    const forwardedIp = Array.isArray(forwarded) ? forwarded[0] : forwarded?.split(',')[0]?.trim();
+    return req.ip || forwardedIp || req.socket?.remoteAddress || 'global';
+  },
+  validate: { xForwardedForHeader: false, ip: false },
   message: {
     success: false,
     message: 'Too many requests from this IP address, please try again after 15 minutes.'

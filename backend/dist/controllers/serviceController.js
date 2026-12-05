@@ -1,27 +1,40 @@
 import multer from 'multer';
 import path from 'path';
 import fs from 'fs';
+import os from 'os';
 import mongoose from 'mongoose';
 import { Service, Category } from '../models/index.js';
 import { isConnected } from '../config/db.js';
 import { MemoryStore } from '../data/memoryStore.js';
 import { HOME_SERVICES_CATALOG } from '../data/homeServicesCatalog.js';
 import { emitServiceCreated, emitServiceUpdated, emitServiceDeactivated } from '../sockets/socketHandler.js';
-// Setup disk storage for service images
-const uploadDir = path.join(process.cwd(), 'uploads', 'services');
-if (!fs.existsSync(uploadDir)) {
-    fs.mkdirSync(uploadDir, { recursive: true });
-}
-const storage = multer.diskStorage({
-    destination: (_req, _file, cb) => {
-        cb(null, uploadDir);
-    },
-    filename: (_req, file, cb) => {
-        const ext = path.extname(file.originalname).toLowerCase();
-        const uniqueSuffix = `${Date.now()}-${Math.round(Math.random() * 1e9)}`;
-        cb(null, `service-${uniqueSuffix}${ext}`);
+// Setup storage for service images (use memoryStorage on read-only serverless filesystems like Vercel)
+const isServerless = Boolean(process.env.VERCEL);
+const uploadDir = isServerless
+    ? path.join(os.tmpdir(), 'uploads', 'services')
+    : path.join(process.cwd(), 'uploads', 'services');
+if (!isServerless) {
+    try {
+        if (!fs.existsSync(uploadDir)) {
+            fs.mkdirSync(uploadDir, { recursive: true });
+        }
     }
-});
+    catch (err) {
+        console.warn('[ServiceUpload] Could not initialize local upload directory:', err);
+    }
+}
+const storage = isServerless
+    ? multer.memoryStorage()
+    : multer.diskStorage({
+        destination: (_req, _file, cb) => {
+            cb(null, uploadDir);
+        },
+        filename: (_req, file, cb) => {
+            const ext = path.extname(file.originalname).toLowerCase();
+            const uniqueSuffix = `${Date.now()}-${Math.round(Math.random() * 1e9)}`;
+            cb(null, `service-${uniqueSuffix}${ext}`);
+        }
+    });
 export const serviceImageUpload = multer({
     storage,
     limits: { fileSize: 5 * 1024 * 1024 }, // 5 MB maximum
@@ -41,12 +54,14 @@ export const uploadServiceImage = async (req, res, next) => {
             res.status(400).json({ success: false, message: 'No image file uploaded.' });
             return;
         }
-        const imageUrl = `/uploads/services/${req.file.filename}`;
+        const imageUrl = req.file.buffer
+            ? `data:${req.file.mimetype};base64,${req.file.buffer.toString('base64')}`
+            : `/uploads/services/${req.file.filename}`;
         res.status(200).json({
             success: true,
             message: 'Service image uploaded successfully.',
             imageUrl,
-            imageStorageKey: req.file.filename,
+            imageStorageKey: req.file.filename || `inline-${Date.now()}`,
             originalName: req.file.originalname,
             size: req.file.size
         });

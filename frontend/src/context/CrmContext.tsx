@@ -376,7 +376,14 @@ export const CrmProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   // Real-time synchronization via Socket.IO connected to backend server
   useEffect(() => {
-    const wsUrl = ((import.meta as any).env?.VITE_WS_URL as string) || 'http://localhost:5000';
+    const explicitWsUrl = (import.meta as any).env?.VITE_WS_URL as string | undefined;
+    const isProd = Boolean((import.meta as any).env?.PROD);
+    // In production (e.g. Vercel serverless) without a dedicated WebSocket server URL, skip Socket.IO connection
+    if (isProd && !explicitWsUrl) {
+      return;
+    }
+
+    const wsUrl = explicitWsUrl || 'http://localhost:5000';
     const socket: Socket = io(wsUrl, {
       auth: { token: api.getToken() },
       query: { role, userId: currentUser.id },

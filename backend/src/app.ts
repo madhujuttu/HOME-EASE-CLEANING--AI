@@ -1,17 +1,22 @@
-import express, { Express, Request, Response } from 'express';
+import express, { Express, Request, Response, NextFunction } from 'express';
 import cors from 'cors';
 import helmet from 'helmet';
 import morgan from 'morgan';
 import dotenv from 'dotenv';
 import path from 'path';
+import os from 'os';
 import apiRouter from './routes/index.js';
 import { errorHandler } from './middleware/errorHandler.js';
 import { apiRateLimiter } from './middleware/rateLimiter.js';
 import { isConnected } from './config/db.js';
+import { ensureDatabaseReady } from './config/seed.js';
 
 dotenv.config();
 
 export const app: Express = express();
+
+// Trust Vercel / reverse-proxy headers for express-rate-limit and client IP resolution
+app.set('trust proxy', 1);
 
 // Security Middlewares with Cross-Origin Resource Policy for serving uploaded images
 app.use(helmet({
@@ -29,8 +34,17 @@ app.use(express.json({ limit: '10mb' }));
 app.use(express.urlencoded({ extended: true, limit: '10mb' }));
 app.use(morgan('dev'));
 
-// Static files for uploaded service images
-app.use('/uploads', express.static(path.join(process.cwd(), 'uploads')));
+// Static files for uploaded service images (serverless-safe fallback to /tmp)
+const uploadsStaticDir = process.env.VERCEL
+  ? path.join(os.tmpdir(), 'uploads')
+  : path.join(process.cwd(), 'uploads');
+app.use('/uploads', express.static(uploadsStaticDir));
+
+// Ensure MongoDB connection & seed runs on serverless cold start
+app.use(async (_req: Request, _res: Response, next: NextFunction) => {
+  await ensureDatabaseReady();
+  next();
+});
 
 // Rate Limiter on API routes
 app.use('/api', apiRateLimiter);

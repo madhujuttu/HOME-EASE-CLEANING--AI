@@ -1,4 +1,6 @@
-const API_BASE_URL = ((import.meta as any).env?.VITE_API_URL as string) || 'http://localhost:5000/api/v1';
+const API_BASE_URL =
+  ((import.meta as any).env?.VITE_API_URL as string) ||
+  ((import.meta as any).env?.PROD ? '/api/v1' : 'http://localhost:5000/api/v1');
 
 class ApiClient {
   private token: string | null = null;

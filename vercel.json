@@ -1,0 +1,18 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "installCommand": "npm --prefix frontend install && npm --prefix backend install",
+  "buildCommand": "npm --prefix backend run build && npm --prefix frontend run build",
+  "outputDirectory": "frontend/dist",
+  "functions": {
+    "api/index.mjs": {
+      "includeFiles": "backend/dist/**"
+    }
+  },
+  "rewrites": [
+    { "source": "/api/(.*)", "destination": "/api/index?__path=/api/$1" },
+    { "source": "/api", "destination": "/api/index?__path=/api" },
+    { "source": "/health", "destination": "/api/index?__path=/health" },
+    { "source": "/uploads/(.*)", "destination": "/api/index?__path=/uploads/$1" },
+    { "source": "/(.*)", "destination": "/index.html" }
+  ]
+}

@@ -136,7 +136,9 @@ export const ServiceManagement: React.FC = () => {
   const resolveImageUrl = (img?: string) => {
     if (!img) return 'https://images.unsplash.com/photo-1581578731548-c64695cc6952?auto=format&fit=crop&q=80&w=800';
     if (img.startsWith('/uploads/')) {
-      const backendHost = ((import.meta as any).env?.VITE_BACKEND_URL as string) || 'http://localhost:5000';
+      const backendHost =
+        ((import.meta as any).env?.VITE_BACKEND_URL as string) ||
+        ((import.meta as any).env?.PROD ? '' : 'http://localhost:5000');
       return `${backendHost}${img}`;
     }
     return img;
