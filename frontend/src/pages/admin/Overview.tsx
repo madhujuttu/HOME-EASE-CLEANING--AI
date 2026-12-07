@@ -37,6 +37,7 @@ import {
 } from 'recharts';
 import { Link } from 'react-router-dom';
 import { Meeting } from '../../types';
+import { VoiceKeyPointsWidget } from '../../components/VoiceKeyPointsWidget';
 
 const revenueData = [
   { month: 'Jun', revenue: 245000, target: 220000, bookings: 78 },
@@ -57,6 +58,7 @@ export const Overview: React.FC = () => {
     bookings,
     providers,
     insights,
+    callLogs,
     showToast,
     addTask,
     addMeeting,
@@ -501,6 +503,14 @@ export const Overview: React.FC = () => {
           )}
         </div>
       </div>
+
+      {/* AI Voice Assistant — Saved Key Points & Reminders */}
+      <VoiceKeyPointsWidget
+        callLogs={callLogs}
+        studioLink="/admin/ai-calling"
+        followUpLink="/admin/meetings"
+        maxItems={4}
+      />
 
       {/* Main Charts Row */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">

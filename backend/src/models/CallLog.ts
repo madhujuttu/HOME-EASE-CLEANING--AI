@@ -6,6 +6,8 @@ export interface ITranscriptLine {
   time: string;
 }
 
+export type CallDetectedIntent = 'service_enquiry' | 'reminder' | 'booking_status' | 'mixed' | 'general';
+
 export interface ICallLog extends Document {
   callRef: string;
   type: 'inbound' | 'outbound';
@@ -20,6 +22,11 @@ export interface ICallLog extends Document {
   consentGiven: boolean;
   transcript: ITranscriptLine[];
   summary: string;
+  detectedIntent?: CallDetectedIntent;
+  keyPoints?: string[];
+  serviceEnquired?: string;
+  reminderScheduled?: string;
+  followUpId?: string;
   extractedRequirements: string[];
   recommendedAction: string;
   recordingSimulationUrl?: string;
@@ -58,6 +65,15 @@ const CallLogSchema = new Schema<ICallLog>(
     consentGiven: { type: Boolean, default: true },
     transcript: [TranscriptLineSchema],
     summary: { type: String },
+    detectedIntent: {
+      type: String,
+      enum: ['service_enquiry', 'reminder', 'booking_status', 'mixed', 'general'],
+      default: 'general'
+    },
+    keyPoints: [{ type: String }],
+    serviceEnquired: { type: String },
+    reminderScheduled: { type: String },
+    followUpId: { type: String },
     extractedRequirements: [{ type: String }],
     recommendedAction: { type: String },
     recordingSimulationUrl: { type: String },

@@ -195,6 +195,7 @@ export interface FollowUp {
 }
 
 export type CallStatus = 'scheduled' | 'initiated' | 'ringing' | 'connected' | 'completed' | 'failed' | 'no_answer';
+export type CallDetectedIntent = 'service_enquiry' | 'reminder' | 'booking_status' | 'mixed' | 'general';
 
 export interface CallLog {
   id: string;
@@ -210,6 +211,11 @@ export interface CallLog {
   consentGiven: boolean;
   transcript: { speaker: string; text: string; time: string }[];
   summary: string;
+  detectedIntent?: CallDetectedIntent;
+  keyPoints?: string[];
+  serviceEnquired?: string;
+  reminderScheduled?: string;
+  followUpId?: string;
   extractedRequirements: string[];
   recommendedAction: string;
   recordingSimulationUrl?: string;

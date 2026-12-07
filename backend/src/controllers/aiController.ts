@@ -42,6 +42,28 @@ export const handleCustomerAssistant = async (req: Request, res: Response, next:
   }
 };
 
+export const handleVoiceAssistantTurn = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+  try {
+    const { query, customerName, phone } = req.body;
+    if (!query || !String(query).trim()) {
+      res.status(400).json({ success: false, message: 'Voice query or transcript text is required.' });
+      return;
+    }
+
+    const result = await AIService.processVoiceAssistantTurn({
+      query: String(query),
+      customerName,
+      phone
+    });
+    res.status(200).json({
+      success: true,
+      ...result
+    });
+  } catch (err) {
+    next(err);
+  }
+};
+
 export const scoreLead = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
   try {
     const evaluation = AIService.calculateLeadScore(req.body);

@@ -129,7 +129,7 @@ interface CrmContextType {
   deleteFollowUp: (id: string) => Promise<boolean>;
 
   callLogs: CallLog[];
-  addCallLog: (call: Partial<CallLog>) => void;
+  addCallLog: (call: Partial<CallLog> & { reminderSuggestion?: any }) => Promise<void>;
 
   services: Service[];
   categories: ServiceCategory[];
@@ -312,7 +312,16 @@ export const CrmProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     return [];
   });
 
-  const [callLogs, setCallLogs] = useState<CallLog[]>(initialCallLogs);
+  const [callLogs, setCallLogs] = useState<CallLog[]>(() => {
+    try {
+      const saved = localStorage.getItem('homeease_calllogs_v1');
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+      }
+    } catch {}
+    return initialCallLogs;
+  });
   const [services, setServices] = useState<Service[]>(initialServices);
   const [categories] = useState<ServiceCategory[]>(initialCategories);
   const [providers, setProviders] = useState<Provider[]>(initialProviders);
@@ -619,7 +628,7 @@ export const CrmProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   useEffect(() => {
     const syncBackendData = async () => {
       try {
-        const [leadsData, srvData, bkgData, meetData, provData, notifData, empData, followUpsData] = await Promise.all([
+        const [leadsData, srvData, bkgData, meetData, provData, notifData, empData, followUpsData, callsData] = await Promise.all([
           api.getLeads(),
           api.getServices(),
           api.getBookings(),
@@ -627,7 +636,8 @@ export const CrmProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           api.getProviders(),
           api.getNotifications(),
           api.getEmployees(),
-          api.getFollowUps()
+          api.getFollowUps(),
+          api.getCallLogs()
         ]);
 
         if (leadsData?.success && Array.isArray(leadsData.leads)) {
@@ -698,6 +708,23 @@ export const CrmProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           }));
           setFollowUps(canonicalFollowUps);
           try { localStorage.setItem('homeease_followups_v1', JSON.stringify(canonicalFollowUps)); } catch {}
+        }
+
+        if (callsData?.success && Array.isArray(callsData.callLogs) && callsData.callLogs.length > 0) {
+          const canonicalCalls: CallLog[] = callsData.callLogs.map((c: any) => ({
+            ...c,
+            id: c.id || c.callRef || c._id
+          }));
+          setCallLogs(prev => {
+            const map = new Map<string, CallLog>();
+            canonicalCalls.forEach(c => map.set(c.id, c));
+            prev.forEach(c => {
+              if (!map.has(c.id)) map.set(c.id, c);
+            });
+            const merged = Array.from(map.values());
+            try { localStorage.setItem('homeease_calllogs_v1', JSON.stringify(merged)); } catch {}
+            return merged;
+          });
         }
       } catch (err) {
         console.warn('Backend sync failed, maintaining current state:', err);
@@ -1801,9 +1828,10 @@ export const CrmProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   };
 
   // Call actions
-  const addCallLog = (data: Partial<CallLog>) => {
+  const addCallLog = async (data: Partial<CallLog> & { reminderSuggestion?: any }) => {
+    const fallbackId = `call-${Math.floor(1000 + Math.random() * 8999)}`;
     const newCall: CallLog = {
-      id: `call-${Math.floor(900 + Math.random() * 99)}`,
+      id: fallbackId,
       type: data.type || 'outbound',
       customerName: data.customerName || 'Client',
       phone: data.phone || '+1 (555) 000-0000',
@@ -1818,13 +1846,56 @@ export const CrmProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         { speaker: 'Aria (AI)', text: 'Hello, this is HomeEase Guru AI following up on your inquiry.', time: '00:01' },
         { speaker: data.customerName || 'Client', text: 'Thank you for reaching out promptly.', time: '00:08' }
       ],
-      summary: data.summary || 'AI automated contact completed. Customer confirmed availability for upcoming service.',
-      extractedRequirements: data.extractedRequirements || ['Confirmed service details'],
+      summary: data.summary || 'AI automated contact completed. Customer inquiry & key points captured.',
+      detectedIntent: data.detectedIntent || 'general',
+      keyPoints: data.keyPoints || data.extractedRequirements || ['Confirmed service details'],
+      serviceEnquired: data.serviceEnquired,
+      reminderScheduled: data.reminderScheduled,
+      extractedRequirements: data.extractedRequirements || data.keyPoints || ['Confirmed service details'],
       recommendedAction: data.recommendedAction || 'Send digital confirmation via SMS.'
     };
-    setCallLogs(prev => [newCall, ...prev]);
-    api.createCallLog(newCall).catch(() => {});
-    showToast('Call Logged & Processed', `${newCall.type.toUpperCase()} call with ${newCall.customerName}`, 'success');
+
+    try {
+      const res = await api.createCallLog({
+        ...newCall,
+        reminderSuggestion: data.reminderSuggestion
+      });
+
+      const canonicalCall: CallLog = res?.callLog
+        ? {
+            ...newCall,
+            ...res.callLog,
+            id: res.callLog.id || res.callLog.callRef || res.callLog._id || fallbackId
+          }
+        : newCall;
+
+      setCallLogs(prev => {
+        const nextList = [canonicalCall, ...prev.filter(c => c.id !== canonicalCall.id)];
+        try { localStorage.setItem('homeease_calllogs_v1', JSON.stringify(nextList)); } catch {}
+        return nextList;
+      });
+
+      if (res?.followUp) {
+        const canonicalFollowUp: FollowUp = {
+          ...res.followUp,
+          id: res.followUp.id || res.followUp._id
+        };
+        setFollowUps(prev => {
+          if (prev.some(f => f.id === canonicalFollowUp.id)) return prev;
+          const nextFu = [canonicalFollowUp, ...prev];
+          try { localStorage.setItem('homeease_followups_v1', JSON.stringify(nextFu)); } catch {}
+          return nextFu;
+        });
+      }
+    } catch {
+      setCallLogs(prev => {
+        const nextList = [newCall, ...prev];
+        try { localStorage.setItem('homeease_calllogs_v1', JSON.stringify(nextList)); } catch {}
+        return nextList;
+      });
+    }
+
+    showToast('Call Key Points Saved', `${newCall.type.toUpperCase()} call with ${newCall.customerName} synced to Dashboard`, 'success');
   };
 
   // Service actions with authoritative MongoDB persistence & image linking

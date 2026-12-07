@@ -27,6 +27,15 @@ const CallLogSchema = new Schema({
     consentGiven: { type: Boolean, default: true },
     transcript: [TranscriptLineSchema],
     summary: { type: String },
+    detectedIntent: {
+        type: String,
+        enum: ['service_enquiry', 'reminder', 'booking_status', 'mixed', 'general'],
+        default: 'general'
+    },
+    keyPoints: [{ type: String }],
+    serviceEnquired: { type: String },
+    reminderScheduled: { type: String },
+    followUpId: { type: String },
     extractedRequirements: [{ type: String }],
     recommendedAction: { type: String },
     recordingSimulationUrl: { type: String },

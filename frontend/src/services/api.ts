@@ -443,9 +443,38 @@ class ApiClient {
   }
 
   public async createCallLog(callData: any) {
-    return this.request<{ success: boolean; callLog: any; message?: string }>('/calls', {
+    return this.request<{ success: boolean; callLog: any; followUp?: any; message?: string }>('/calls', {
       method: 'POST',
       body: JSON.stringify(callData)
+    });
+  }
+
+  public async processVoiceAssistantTurn(payload: {
+    query: string;
+    customerName?: string;
+    phone?: string;
+  }) {
+    return this.request<{
+      success: boolean;
+      answer: string;
+      detectedIntent: 'service_enquiry' | 'reminder' | 'booking_status' | 'mixed' | 'general';
+      keyPoints: string[];
+      extractedRequirements: string[];
+      matchedServices: Array<{ id: string; name: string; categoryName: string; price: number; pricingType: string; duration: string }>;
+      serviceEnquired?: string;
+      reminderSuggestion?: {
+        scheduledDateTime: string;
+        purpose: string;
+        priority: 'urgent' | 'high' | 'medium' | 'low';
+        type: 'call' | 'whatsapp' | 'meeting';
+      };
+      reminderScheduled?: string;
+      recommendedAction: string;
+      sentiment: 'positive' | 'neutral' | 'hesitant' | 'frustrated';
+      message?: string;
+    }>('/ai/voice-turn', {
+      method: 'POST',
+      body: JSON.stringify(payload)
     });
   }
 

@@ -26,6 +26,7 @@ import {
   Filter
 } from 'lucide-react';
 import { Link, useNavigate } from 'react-router-dom';
+import { VoiceKeyPointsWidget } from '../../components/VoiceKeyPointsWidget';
 
 export const SalesDashboard: React.FC = () => {
   const {
@@ -36,6 +37,7 @@ export const SalesDashboard: React.FC = () => {
     employees,
     tasks,
     followUps,
+    callLogs,
     showToast,
     addMeeting,
     updateMeeting,
@@ -673,6 +675,14 @@ export const SalesDashboard: React.FC = () => {
           )}
         </div>
       </div>
+
+      {/* AI Voice Assistant — Saved Key Points & Reminders */}
+      <VoiceKeyPointsWidget
+        callLogs={callLogs}
+        studioLink="/sales/ai-calling"
+        followUpLink="/sales/follow-ups"
+        maxItems={4}
+      />
 
       {/* Field Sales Quick Actions Dock */}
       <div className="p-5 sm:p-6 rounded-3xl bg-white dark:bg-navy-900 border border-slate-200 dark:border-navy-800 shadow-sm">
