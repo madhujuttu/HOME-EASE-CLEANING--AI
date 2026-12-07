@@ -9,3 +9,4 @@ export * from './FollowUp.js';
 export * from './Booking.js';
 export * from './CallLog.js';
 export * from './Notification.js';
+export * from './Chatbot.js';

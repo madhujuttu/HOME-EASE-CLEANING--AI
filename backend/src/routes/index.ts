@@ -12,6 +12,7 @@ import paymentRoutes from './paymentRoutes.js';
 import aiRoutes from './aiRoutes.js';
 import notificationRoutes from './notificationRoutes.js';
 import followUpRoutes from './followUpRoutes.js';
+import chatbotRoutes from './chatbotRoutes.js';
 
 const apiRouter = Router();
 
@@ -28,5 +29,6 @@ apiRouter.use('/bookings', bookingRoutes);
 apiRouter.use('/payments', paymentRoutes);
 apiRouter.use('/ai', aiRoutes);
 apiRouter.use('/notifications', notificationRoutes);
+apiRouter.use('/chatbot', chatbotRoutes);
 
 export default apiRouter;

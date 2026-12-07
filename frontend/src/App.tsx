@@ -48,6 +48,7 @@ import { CustomerProfile } from './pages/customer/CustomerProfile';
 import { StandardLogin } from './pages/auth/StandardLogin';
 import { SignupPage } from './pages/auth/SignupPage';
 import { AdminLogin } from './pages/auth/AdminLogin';
+import { FloatingChatbot } from './components/chatbot/FloatingChatbot';
 
 const RootRedirect: React.FC = () => {
   const { role, isAuthenticated } = useCrm();
@@ -127,6 +128,7 @@ export const App: React.FC = () => {
 
           <Route path="*" element={<RootRedirect />} />
         </Routes>
+        <FloatingChatbot />
       </BrowserRouter>
     </CrmProvider>
   );
